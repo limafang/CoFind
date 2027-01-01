@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research × User · 交互轨迹</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#243548;background:#f3f5f7;font-size:15px}*{box-sizing:border-box}body{margin:0}header{background:#122637;color:white;padding:30px 4vw}h1{font-size:27px;margin:8px 0}h2{font-size:19px;margin:0 0 18px}h3{font-size:15px;margin:20px 0 10px}.eyebrow{color:#88d4c8;letter-spacing:2px;font-size:12px}p{line-height:1.7;margin:8px 0}main{padding:24px 4vw;max-width:1600px;margin:auto}.muted,small{color:#687c8b}header .muted{color:#a9bfcc}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card,section{background:white;border:1px solid #dce3e8;border-radius:12px;padding:20px;margin-bottom:16px}.big{font-size:29px;font-weight:650;margin-top:8px}.layout{display:grid;grid-template-columns:210px 1fr;gap:20px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.columns section{min-width:0}nav{position:sticky;top:15px;align-self:start}button,select,input{font:inherit;padding:10px 12px;border:1px solid #cbd6de;border-radius:7px;background:white;color:#243548}button{cursor:pointer}nav button{width:100%;text-align:left;margin:0 0 8px}button.active{background:#173d4c;color:white;border-color:#173d4c}.tag{display:inline-block;padding:4px 9px;border-radius:5px;background:#e4f3ef;color:#23685c;font-size:12px}.notice{background:#fff5df;border-left:4px solid #d29d3d;padding:12px 16px;border-radius:5px;margin:0 0 20px;line-height:1.6}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;vertical-align:top;padding:11px 8px;border-bottom:1px solid #e8edf0;overflow-wrap:anywhere}th{color:#647987;font-weight:500}.scroll{overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;background:#f4f7f9;padding:14px;max-height:480px;overflow:auto}details{margin:12px 0}summary{cursor:pointer;color:#365e72}blockquote{margin:12px 0;padding:12px 16px;background:#f1f7f8;border-left:3px solid #60a69c;line-height:1.7}.bar{height:7px;background:#e9eef1;border-radius:4px;margin:7px 0;overflow:hidden}.bar i{display:block;height:100%;background:#478e86}.tools{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 18px}.empty{padding:15px;background:#f5f7f9;color:#72828d;border-radius:7px}label{line-height:2}a{color:#277e87}@media(max-width:850px){.columns,.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}nav{position:static;display:flex;flex-wrap:wrap;gap:6px}nav button{width:auto}}
+</style>
+<header><div class="eyebrow">RESEARCH × USER / TRACE EXPLORER</div><h1>研究与用户画像的交替更新</h1><p class="muted" id="name"></p></header><main><div id="notice"></div><div class="cards" id="stats"></div><div class="layout"><nav id="nav"></nav><div><div class="tools"><label><input type="checkbox" id="private"> 显示模拟用户隐藏状态（仅评估者可见）</label></div><div id="round"></div><section><h2>动作时间线与模型调用</h2><div class="tools"><input id="filter" placeholder="搜索动作 / 事件 / 错误" aria-label="搜索事件"><select id="scope" aria-label="日志轮数"><option value="all">所有轮次</option></select></div><div id="events" class="scroll"></div></section><section><h2>原始材料</h2><p class="muted">原文按纯文本显示。此页面内含所载入的日志和个人数据；隐藏开关只是显示控制，不是数据脱敏。</p><div id="raw"></div></section></div></div></main>
+<script type="application/json" id="data">__DATA__</script><script>
+const D=JSON.parse(document.getElementById('data').textContent),F=D.files,U=F['user-trajectory.jsonl']||[],T=F['trajectory.jsonl']||[],E=F['events.jsonl']||[],S=F['simulator-private.json']||{},Q=F['summary.json']||F['run-summary.json']||{};
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=x=>typeof x==='number'?Number(x.toFixed(3)):'—';
+const empty=x=>`<div class="empty">${esc(x)}</div>`,raw=x=>`<pre>${esc(typeof x==='string'?x:JSON.stringify(x,null,2))}</pre>`,rows=(heads,data)=>`<table><thead><tr>${heads.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${data.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+let rounds=[...new Set([...U,...T].map(x=>x.round))].sort((a,b)=>a-b),selected=rounds[0];
+$('name').textContent=D.name;
+$('notice').innerHTML=`<div class="notice">${Q.research==='fictional fixed-batch replay'?'本次为固定虚构材料回放，非在线 Deep Research。研究侧仅展示已记录材料。':'研究与用户侧联合轨迹；缺失的材料会明确标注。'} ${Q.status==='degraded'?'本次运行有降级或失败阶段，详见运行问题。':''} ${!T.length?'无研究 trajectory.jsonl，无法展示检索计划、搜索或完整 graph 演变。':''} ${F['model-calls.jsonl']?'完整模型请求和文本响应可在原始材料中展开；不含供应商推理文本。':'模型原始响应与推理文本未包含在事件日志中。'}</div>`;
+const calls=E.filter(e=>e.type==='llm.finished'),tokens=calls.reduce((s,e)=>s+(e.data?.usage?.total_tokens||0),0),secs=calls.reduce((s,e)=>s+(e.data?.elapsed_seconds||0),0);
+if(Q.issues?.length||Q.errors?.length)$('notice').innerHTML+=`<details><summary>运行问题</summary>${raw({status:Q.status,issues:Q.issues,errors:Q.errors})}</details>`;
+$('stats').innerHTML=[['记录轮数',rounds.length],['实际提问',U.filter(u=>Object.hasOwn(u,'question')).length],['已完成 LLM tokens',tokens.toLocaleString()],['LLM 耗时总和',Math.round(secs)+' s']].map(([a,b])=>`<div class="card"><small>${a}</small><div class="big">${b}</div></div>`).join('');
+$('nav').innerHTML=rounds.map(r=>`<button data-round="${r}">Round ${r}<br><small>${esc(U.find(u=>u.round===r)?.assessment?.action||'研究记录')}</small></button>`).join('')||empty('无轮次记录');
+$('scope').innerHTML+=rounds.map(r=>`<option value="${r}">Round ${r}</option>`).join('');
+function beliefView(before,after){
+ if(after.type==='gaussian'){
+  const axes=after.axes||[],old=before.axes||[],change=(a,b)=>`${num(a)} → <b>${num(b)}</b>`;
+  return `<h2>用户侧 · 高斯偏好信念</h2><p class="muted">μ：潜在偏好方向与强度；Σ 对角线：系统的不确定性；ρ：用户当前表达程度。坐标 −2 / +2 的含义见下方，0 为中点。维度含义改变时，前后数值的坐标基准不同，不能直接比较。</p><div class="scroll">${rows(['维度','均值 μ','方差 Σdd','表达程度 ρ'],axes.map((a,i)=>{const j=old.findIndex(x=>x.id===a.id);return [esc(a.description),change(before.mean?.[j],after.mean?.[i]),change(before.covariance?.[j]?.[j],after.covariance?.[i]?.[i]),change(old[j]?.rho,a.rho)];}))}</div><details><summary>坐标定义、明确约束与协方差</summary>${raw({axes:axes.map(({id,low,high})=>({id,low,high})),constraints:after.constraints,covariance_mode:after.covariance_mode,covariance:after.covariance})}</details>`;
+ }
+ return `<h2>用户侧 · 表达与信念</h2><h3>系统估计的 ρ</h3>${rows(['维度','之前 → 之后'],(after.axes||[]).map(x=>[esc(x.description),`${num((before.axes||[]).find(y=>y.id===x.id)?.rho)} → <b>${num(x.rho)}</b>`]))}<h3>偏好分布 · 粒子</h3>${(after.particles||[]).map(p=>`<p><b>${esc(p.id)}</b> · ${num((before.particles||[]).find(x=>x.id===p.id)?.weight)} → ${num(p.weight)}<br><small>${esc(Object.values(p.preferences||{}).join('；'))}</small></p><div class="bar"><i style="width:${Math.max(0,Math.min(100,100*(Number(p.weight)||0)))}%"></i></div>`).join('')||empty('未记录 belief')}`;
+}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',Number(b.dataset.round)===selected));
+ const u=U.find(x=>x.round===selected)||{},t=T.find(x=>x.round===selected)||{},a=u.assessment||{},b=u.before||{},after=u.after||{},g=t.graph||F['graph.json']||{};
+ let claimMap=Object.fromEntries((g.corpus?.claims||[]).map(c=>[c.id,c.statement]));
+ // Legacy simulator artifacts do not carry round/claim IDs: label order inference explicitly.
+ const shown=(S.transcript||[]).filter(e=>e.event==='shown'),idx=U.indexOf(u),exposure=shown.find(e=>e.round===selected)||shown[idx];
+ const statements=(u.claims||[]).map(id=>claimMap[id]).filter(Boolean);
+ let evidence=statements.length?statements:exposure?.statements||[];
+ let research=`<h2>研究侧 · Round ${esc(selected??'—')}</h2>${evidence.length?evidence.map(s=>`<blockquote>${esc(s)}</blockquote>`).join(''):empty('本轮未保存研究正文')}`;
+ if(!statements.length&&exposure)research+=exposure.round===selected?'<p class="muted">材料来自 simulator 展示记录，按显式 round 对应本轮。</p>':'<p class="muted">材料来自 simulator 展示记录，按记录顺序对应轮次；旧日志没有显式 round / claim 映射。</p>';
+ research+=`<h3>E 步投影后验</h3>${a.responsibilities?rows(['Claim','动作概率'],Object.entries(a.responsibilities).map(([c,v])=>[esc(c),Object.entries(v).map(([k,p])=>`${esc(k)}: ${num(p)}`).join('<br>')])):empty('未记录 E 步')}`;
+ research+=t.plan?`<h3>研究计划</h3>${raw(t.plan)}<details><summary>研究反馈与 graph</summary>${raw({feedback:t.feedback,graph:t.graph})}</details>`:'';
+ let user=beliefView(b,after);
+ if(u.reestimate){
+  const re=u.reestimate,ch=re.axis_changes||{};
+  user+=`<h3>研究后完整重估 · LLM 推断</h3><p class="muted">先重估维度与全部参数，再生成本轮 E 步样本；这条更新不表示用户确认。</p><blockquote>${esc(re.explanation)}</blockquote>`;
+  user+=rows(['新增维度','移除维度','语义 / 锚点调整'],[[(ch.added||[]).map(esc).join('<br>')||'无',(ch.removed||[]).map(esc).join('<br>')||'无',(ch.redefined||[]).map(esc).join('<br>')||'无']]);
+  const removed=(b.axes||[]).filter(x=>(ch.removed||[]).includes(x.id));
+  if(removed.length)user+=`<details><summary>已移除维度的原始定义</summary>${raw(removed)}</details>`;
+  user+=`<details><summary>重估前后完整坐标与参数（回答更新之前）</summary>${raw({before:re.before,after:re.after,axis_changes:ch,shown_claim_ids:re.shown_claim_ids})}</details>`;
+ }
+ if($('private').checked)user+=`<h3>隐藏用户状态 · 研究系统不可见</h3><blockquote>${esc(S.persona?.private_preferences||'没有 simulator 私有状态')}</blockquote><p>模拟器自身表达程度：${num(exposure?.private_clarity)}（独立于系统ρ估计）</p>`;
+ let decision=`<section><h2>本轮决策 <span class="tag">${esc(a.action||'未记录')}</span></h2>${rows(['分歧','Ask 净值','Research 阈值'],[[num(a.disagreement),num(a.ask_value),num(a.research_value)]])}<h3>${Object.hasOwn(u,'question')?'实际提出的问题':'候选问题 · 未实际提出'}</h3><blockquote>${esc(u.question||a.question?.text||'未生成问题')}</blockquote>`;
+ if(Object.hasOwn(u,'question'))decision+=`<p>来源：${esc(u.answer_source||'human')}<br>回答：${esc(u.simulated_answer??u.real_answer??'未回答')}</p>`;
+ if(a.samples?.length)decision+=`<details><summary>E 步样本、投影动作与逐问题收益（${a.samples.length} 个状态）</summary>${raw({samples:a.samples,votes:a.votes,question_scores:a.question_scores})}</details>`;
+ if(u.after_answer_assessment)decision+=`<details><summary>回答后的 E 步</summary>${raw(u.after_answer_assessment)}</details>`;
+ if(u.error)decision+=`<div class="notice">${esc(u.error)}</div>`;
+ decision+='</section>';
+ let probe=F['post-exposure-probe.json'];
+ $('round').innerHTML=`<div class="columns"><section>${research}</section><section>${user}</section></div>${decision}<section><h2>独立对照 / 问答探针</h2><p class="muted">以下不属于主流程提问，未用于更新本次 belief。</p><h3>展示前</h3><blockquote>${esc(Q.early_ask_answer||'无记录')}</blockquote><h3>展示后强制询问</h3><blockquote>${esc(probe?.answer||'无记录')}</blockquote></section>`;
+}
+function events(){let query=$('filter').value.toLowerCase(),scope=$('scope').value,list=E.filter(e=>(scope==='all'||String(e.data?.round)===scope)&&JSON.stringify(e).toLowerCase().includes(query));$('events').innerHTML=rows(['时间（日志原始 UTC）','动作 / 事件','耗时 / Tokens','详情'],list.map(e=>[esc(e.timestamp?.replace('T',' ').replace('+00:00','')),`${esc(e.data?.action||'—')}<br><small>${esc(e.type)}</small>`,`${num(e.data?.elapsed_seconds)} s<br>${esc(e.data?.usage?.total_tokens??'—')} tokens`,`<details><summary>${esc(e.message)}</summary>${raw(e.data)}</details>`]));}
+function rawFiles(){ $('raw').innerHTML=Object.entries(F).filter(([name])=>$('private').checked||!name.includes('simulator-private')&&!name.includes('.private.')).map(([name,v])=>`<details><summary>${esc(name)}</summary>${raw(v)}</details>`).join('');}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){selected=Number(b.dataset.round);render();$('scope').value=String(selected);events();}};
+$('private').onchange=()=>{render();rawFiles();};$('filter').oninput=events;$('scope').onchange=events;render();events();rawFiles();
+</script></html>

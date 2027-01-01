@@ -1,0 +1,25 @@
+# Only source code and its runtime templates belong in this repository.
+*
+!*/
+!/.gitignore
+!/README.md
+!/pyproject.toml
+!/src/deep_research/**/*.py
+!/src/deep_research/inference/decision_rules/impact.md
+!/src/deep_research/viewer/templates/graph.html
+!/src/deep_research/viewer/templates/log_viewer.html
+!/tests/test_*.py
+
+.env*
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+data/
+inputs/
+reports/
+output/
+logs/
